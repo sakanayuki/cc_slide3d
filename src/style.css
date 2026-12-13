@@ -1,0 +1,284 @@
+/* Material 3 Expressive をトークン(CSS変数)で再現する。色は src/ui/color.ts が動的に流し込む */
+:root {
+  --md-sys-color-primary: #8f4c2b;
+  --md-sys-color-on-primary: #fff;
+  --md-sys-color-primary-container: #ffdbcc;
+  --md-sys-color-on-primary-container: #723518;
+  --md-sys-color-secondary-container: #f7ddd2;
+  --md-sys-color-on-secondary-container: #5d4035;
+  --md-sys-color-surface: #fff8f5;
+  --md-sys-color-surface-container: #fceae3;
+  --md-sys-color-surface-container-high: #f6e4dd;
+  --md-sys-color-on-surface: #221a16;
+  --md-sys-color-on-surface-variant: #53433d;
+  --md-sys-color-inverse-surface: #382e2a;
+  --md-sys-color-inverse-on-surface: #ffede6;
+  --md-sys-color-shadow: #000;
+
+  /* shape */
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-extra-extra-large: 48px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* type (Roboto Flex を優先、なければシステム) */
+  --md-ref-typeface: 'Roboto Flex', 'Google Sans Flex', Roboto, 'Noto Sans JP', system-ui, sans-serif;
+
+  /* motion: spring 由来の linear() は motion.ts が上書きする */
+  --md-spring-fast-spatial: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --md-spring-fast-spatial-dur: 350ms;
+  --md-spring-default-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --md-spring-default-spatial-dur: 500ms;
+  --md-spring-default-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --md-spring-default-effects-dur: 200ms;
+
+  --color-transition: background-color 400ms ease, color 400ms ease, fill 400ms ease;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none; /* ピンチ・ダブルタップズームを封印 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  font-family: var(--md-ref-typeface);
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container);
+  transition: var(--color-transition);
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 65fr 35fr;
+  background: var(--md-sys-color-surface);
+  transition: var(--color-transition);
+  overflow: hidden;
+}
+
+@media (min-width: 481px) {
+  #app { box-shadow: 0 0 48px rgb(0 0 0 / 0.18); }
+}
+
+/* ---------- 3D ステージ ---------- */
+#stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0 0 var(--md-sys-shape-corner-extra-extra-large) var(--md-sys-shape-corner-extra-extra-large);
+  isolation: isolate;
+}
+.sky { position: absolute; inset: 0; z-index: -1; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* ---------- 操作パネル ---------- */
+#panel {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  padding: 20px 20px calc(12px + env(safe-area-inset-bottom));
+  min-height: 0;
+}
+.slider-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+}
+.center-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 12px 24px;
+}
+
+/* ---------- 縦スライダー (M3 Expressive, Large: track 56dp) ---------- */
+.slider {
+  --track: 56px;
+  --handle-len: 68px;
+  --handle-th: 4px;
+  --gap: 6px;
+  --outer-r: 16px;
+  --inner-r: 2px;
+  position: relative;
+  flex: 1;
+  width: var(--handle-len);
+  min-height: 0;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+.slider__track {
+  position: absolute;
+  left: 50%;
+  width: var(--track);
+  transform: translateX(-50%);
+  transition: var(--color-transition);
+}
+.slider__active {
+  bottom: 0;
+  background: var(--md-sys-color-primary);
+  border-radius: var(--inner-r) var(--inner-r) var(--outer-r) var(--outer-r);
+}
+.slider__inactive {
+  top: 0;
+  background: var(--md-sys-color-secondary-container);
+  border-radius: var(--outer-r) var(--outer-r) var(--inner-r) var(--inner-r);
+}
+.slider__stop {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+}
+.slider__handle {
+  position: absolute;
+  left: 50%;
+  width: var(--handle-len);
+  height: var(--handle-th);
+  margin-left: calc(var(--handle-len) / -2);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  transition: height var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial),
+    width var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial),
+    margin var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial),
+    background-color 400ms ease;
+}
+.slider.is-dragging .slider__handle,
+.slider:focus-visible .slider__handle {
+  height: 2px;
+  width: calc(var(--handle-len) - 8px);
+  margin-left: calc((var(--handle-len) - 8px) / -2);
+}
+.slider__icon {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  color: var(--md-sys-color-on-primary);
+  transition: color 200ms ease;
+  pointer-events: none;
+}
+.slider__icon.on-inactive { color: var(--md-sys-color-on-secondary-container); }
+.slider__icon svg { width: 100%; height: 100%; display: block; }
+
+.slider.is-animating .slider__active,
+.slider.is-animating .slider__inactive,
+.slider.is-animating .slider__handle,
+.slider.is-animating .slider__bubble {
+  transition-property: height, top, bottom, transform;
+  transition-duration: var(--md-spring-default-spatial-dur);
+  transition-timing-function: var(--md-spring-default-spatial);
+}
+
+/* 値インジケーター(バブル) */
+.slider__bubble {
+  position: absolute;
+  top: 0;
+  height: 44px;
+  min-width: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.6;
+  z-index: 2;
+  transition: opacity var(--md-spring-default-effects-dur) var(--md-spring-default-effects),
+    scale var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial);
+}
+.slider--left .slider__bubble { left: calc(100% + 4px); transform-origin: left center; }
+.slider--right .slider__bubble { right: calc(100% + 4px); transform-origin: right center; }
+.slider.is-dragging .slider__bubble { opacity: 1; scale: 1; }
+
+.slider-label {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  line-height: 20px;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: var(--color-transition);
+}
+
+/* ---------- FAB (Medium FAB 80dp, 形状モーフィング) ---------- */
+.fab {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border: none;
+  padding: 0;
+  border-radius: 20px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: none;
+  overflow: hidden;
+  transition: border-radius var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial),
+    scale var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial),
+    background-color 400ms ease, color 400ms ease;
+}
+.fab__state {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity var(--md-spring-default-effects-dur) var(--md-spring-default-effects);
+}
+.fab:hover .fab__state { opacity: 0.08; }
+.fab.is-pressed { border-radius: 40px; scale: 0.92; }
+.fab.is-pressed .fab__state { opacity: 0.1; }
+.fab:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+.fab__icon {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  transition: rotate var(--md-spring-default-spatial-dur) var(--md-spring-default-spatial);
+}
+.fab__icon svg { width: 100%; height: 100%; display: block; }
+
+/* ページインジケーター */
+.dots { display: flex; gap: 6px; align-items: center; }
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-on-surface-variant);
+  opacity: 0.38;
+  transition: width var(--md-spring-default-spatial-dur) var(--md-spring-default-spatial),
+    opacity 200ms ease, background-color 400ms ease;
+}
+.dots span.is-active { width: 20px; opacity: 1; background: var(--md-sys-color-primary); }

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6efe3" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>Slide3D</title>
+  </head>
+  <body>
+    <div id="app">
+      <section id="stage" aria-label="3Dビュー">
+        <div class="sky" id="sky-a"></div>
+        <div class="sky" id="sky-b"></div>
+        <canvas id="gl"></canvas>
+      </section>
+      <section id="panel">
+        <div class="slider-col" id="slot-left"></div>
+        <div class="center-col">
+          <button id="fab" class="fab" type="button" aria-label="テーマを切り替え">
+            <span class="fab__state"></span>
+            <span class="fab__icon" id="fab-icon"></span>
+          </button>
+          <div class="dots" id="dots" aria-hidden="true"></div>
+        </div>
+        <div class="slider-col" id="slot-right"></div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
